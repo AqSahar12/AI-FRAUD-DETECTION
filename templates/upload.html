@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Deimos</title>
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+  <style>
+    html, body {
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+               } 
+
+  main {
+  flex: 1;
+       }
+
+       .custom-footer-text {
+  font-family: 'Oswald', sans-serif;
+  font-size: 1rem;
+  color: #f8f9fa; 
+}
+.custom-footer-text:hover {
+  color: #ffc107; 
+}
+
+    #h1{
+      text-align: center;
+      font: 20px bold;
+      margin-bottom: 2rem;  
+    }
+
+    #h2{
+      text-align: center;
+      font: 12px bold;
+      font-family: 'Oswald', sans-serif;
+    }
+
+    #contTitle{
+      margin-top: 30px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    #loadingModal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+    }
+    #modalContent {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    #progressBar {
+      width: 300px;
+      height: 20px;
+    }
+     
+    .oswald-text {
+        font-family: 'Oswald', sans-serif;
+        color: #231f20;
+        font-size: 20px;
+    }
+
+    .oswald-upload {
+        font-family: 'Oswald', sans-serif;
+        color: #231f20;
+        font-size: 15px;
+    }
+
+    .oswald-font {
+        font-family: 'Oswald', sans-serif;
+        color: #231f20;
+    }
+
+    .oswald-btn {
+        font-family: 'Oswald', sans-serif;
+        color: #c5f543;
+        font-size: 15px;
+    }
+
+    .oswald-tools {
+        font-family: 'Oswald', sans-serif;
+        color: #c8d1ad;
+        font-size: 15px;
+    }
+
+    /* Slide Modal Styles */
+.side-modal {
+  position: fixed;
+  top: 0;
+  right: -350px;
+  width: 350px;
+  height: 100%;
+  background-color: #212529;
+  color: white;
+  overflow-x: hidden;
+  transition: 0.4s;
+  z-index: 1000;
+  box-shadow: -2px 0 5px rgba(0,0,0,0.5);
+}
+
+.side-modal.open {
+  right: 0;
+}
+
+.side-modal-content {
+  padding: 20px;
+}
+
+.side-toggle {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  background-color: #212529;
+  color: rgb(243, 191, 191);
+  padding: 10px 15px;
+  cursor: pointer;
+  z-index: 1001;
+  border-radius: 8px 0 0 8px;
+  font-size: 20px;
+}
+
+/* Close button inside modal */
+.close-btn {
+  color: white;
+  float: right;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.tooltip-custom {
+  position: relative;
+  display: inline-block;
+  cursor: default;
+}
+
+.tooltip-custom .tooltiptext {
+  visibility: hidden;
+  width: 220px;
+  background-color: #111;
+  color: #fff;
+  text-align: left;
+  border-radius: 6px;
+  padding: 10px;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%; 
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.tooltip-custom .tooltiptext p {
+  margin: 0 0 5px;
+  font-size: 14px;
+}
+
+.tooltip-custom:hover .tooltiptext {
+  visibility: visible;
+  opacity: 1;
+}
+
+
+</style>
+</head>
+<body>
+  <div id="loadingModal">
+    <div id="modalContent">
+      <h2>Processing...</h2>
+      <progress id="progressBar" value="0" max="100"></progress>
+      <p id="progressText">0%</p>
+    </div>
+  </div>
+
+  <div class="modal fade" id="resultevalmodel" tabindex="-1" aria-labelledby="modelEvalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modelEvalLabel">Model Evaluation Results</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="list-group">
+            <li class="list-group-item"><strong>Accuracy:</strong> <span id="accuracyValue">-</span></li>
+            <li class="list-group-item"><strong>Precision:</strong> <span id="precisionValue">-</span></li>
+            <li class="list-group-item"><strong>Recall:</strong> <span id="recallValue">-</span></li>
+            <li class="list-group-item"><strong>F1 Score:</strong> <span id="f1Value">-</span></li>
+            <li class="list-group-item"><strong>AUC-ROC:</strong> <span id="aucValue">-</span></li>
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="container-sm" style="width: 70%;">
+      <div id="contTitle">
+    <h1 class="mb-4 oswald-font">
+      <img src="{{ url_for('static', filename='favicon.png') }}" style="height: 2em; margin-right: 0.5em; vertical-align: middle;">
+      Deimos
+    </h1>
+
+    <div class="container">
+      <button type="button" class="btn btn-success" id="evaluateButton" style="display: none;">Model Evaluation</button>
+      <div class="card shadow-sm mb-4"> 
+        <div class="card-body rounded border border-secondary bg-gradient mx-auto" style="background-color: #ededed; width: 80%; margin-top: 12px; margin-bottom: 12px;">  
+          <p class="card-text mb-3 oswald-text">Upload a CSV file containing transaction data to detect potential fraud.</p>
+          <form id="uploadForm" enctype="multipart/form-data">
+            <div class="mb-3 mx-auto" style="width: 70%;">  
+              <label for="formFile oswald-text" class="form-label oswald-text">Upload CSV</label>
+              <div class="d-flex align-items-center gap-2">
+                <div class="flex-grow-1">
+                  <input class="form-control oswald-upload" type="file" id="formFile" name="file" accept=".csv" required>
+
+                </div>
+                <button type="submit" class="btn btn-primary oswald-btn" id="uploadButton">Upload</button>
+              </div>
+            </div>
+          </form>
+        
+      
+    
+ 
+      <div id="results">
+        <div class="mx-auto" style="width: 50%;">
+          <div class="card-body shadow-sm border rounded p-3">
+            <h2 class="mb-3 text-center oswald-font">Detection Results</h2>
+            <div class="card shadow-sm"> 
+              <table class="table table-bordered mb-0"> 
+                <tbody>
+                  <tr>
+                    <th scope="row" style="width: 30%;">Accuracy</th>
+                    <td><span id="accuracy">-</span>%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Total Transactions</th>
+                    <td><span id="totalRows">-</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Fraudulent Detected</th>
+                    <td><span id="totalFraud">-</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <pr></pr>
+    <pr></pr>
+    <div class="flex gap-12">
+    <div class="rounded-xl shadow-md p-16 bg-white w-1/2">
+        <div class="card shadow-sm mb-4 mx-auto" style="background-color: #ededed; width: 80%; display: none;" id="downloadSection"> 
+          <div class="card-body rounded border border-secondary bg-gradient"> 
+            <h4 class="card-title oswald-font">Download Results</h4> 
+            <form id="downloadForm"> 
+              <button type="submit" class="btn btn-primary oswald-text"> 
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download me-2" viewBox="0 0 16 16"> 
+                  <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/> 
+                  <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/> 
+                </svg> 
+                Download Fraudulent Results 
+              </button> 
+            </form> 
+          </div> 
+        </div>
+      </div>
+    </div>
+  </div>
+      </div>
+    </div>
+    </div>
+  </main>
+
+<footer class="bg-dark text-light text-center text-lg-start border-top py-3 mt-auto">
+  <div class="container d-flex justify-content-center align-items-center gap-3">
+    <i class="bi bi-exclamation-circle-fill text-warning" style="font-size: 1.2rem;"></i>
+
+    <div class="tooltip-custom oswald-text">
+      <span class="custom-footer-text">About</span>
+      <div class="tooltiptext">
+        <p>This application detects fraudulent transactions using AI.</p>
+        <p>Includes Isolation Forest and ANN techniques.</p>
+      </div>
+    </div>
+
+    <span class="text-light">|</span>
+
+    <div class="tooltip-custom oswald-text">
+      <span class="custom-footer-text">Contact</span>
+      <div class="tooltiptext">
+    <p>No Tel : 011-23456789.</p>
+    <p>Email : example@yahoo.my</p>
+    <p>Click to learn more.</p>
+  </div>
+</div>
+
+  </div>
+</footer>
+ 
+
+  <script>
+// Ensure the DOM is fully loaded before trying to access elements
+document.addEventListener('DOMContentLoaded', function () {
+    const sideModal = document.getElementById("sideModal");
+    const toggleBtn = document.getElementById("sideToggle");
+    const closeBtn = document.querySelector(".close-btn");
+
+    if (toggleBtn) { // Check if the element exists before adding listener
+        toggleBtn.addEventListener("click", () => {
+            if (sideModal) { // Check if sideModal exists as well
+                sideModal.classList.toggle("open");
+                // Call loadDetectionHistory here to ensure it updates when opened
+                loadDetectionHistory();
+            }
+        });
+    }
+
+    if (closeBtn) { // Check if the element exists before adding listener
+        closeBtn.addEventListener("click", () => {
+            if (sideModal) {
+                sideModal.classList.remove("open");
+            }
+        });
+    }
+
+  
+    function loadDetectionHistory() {
+        fetch('/history')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                const tableBody = document.getElementById('historyTableBody');
+                if (tableBody) { 
+                    tableBody.innerHTML = ''; 
+
+                    if (data && Array.isArray(data)) {
+                      
+                        data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+                        data.forEach(entry => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>${entry.filename}</td>
+                                <td>${entry.accuracy}%</td>
+                                <td>${entry.total_fraud}</td>
+                                <td>${entry.total_rows}</td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+                    } else {
+                        console.warn("History data is not an array:", data);
+                        tableBody.innerHTML = '<tr><td colspan="4">No history available.</td></tr>';
+                    }
+                }
+            })
+            .catch(err => {
+                console.error("Failed to load history:", err);
+                const tableBody = document.getElementById('historyTableBody');
+                if (tableBody) {
+                    tableBody.innerHTML = '<tr><td colspan="4" class="text-danger">Error loading history.</td></tr>';
+                }
+            });
+    }
+
+    document.getElementById('uploadForm').onsubmit = function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        document.getElementById('loadingModal').style.display = 'block';
+
+        fetch('/start', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) throw new Error(data.error);
+                pollProgress(data.task_id);
+            })
+            .catch(err => {
+                alert(`Upload error: ${err.message}`);
+                document.getElementById('loadingModal').style.display = 'none';
+            });
+    };
+
+    // Keep this outside DOMContentLoaded as it's a reusable function
+    // (or define it inside if it's only used within this specific DOMContentLoaded block)
+    function pollProgress(taskId) {
+        const interval = setInterval(() => {
+            fetch(`/task-progress/${taskId}`)
+                .then(res => res.json())
+                .then(data => {
+                    const progressBar = document.getElementById('progressBar');
+                    const progressText = document.getElementById('progressText');
+                    if (progressBar && progressText) {
+                        progressBar.value = data.progress;
+                        progressText.innerText = `${data.progress}%`;
+                    }
+
+                    if (data.progress >= 100) {
+                        clearInterval(interval);
+                        getResult(taskId);
+                    }
+                })
+                .catch(err => {
+                    clearInterval(interval);
+                    alert(`Progress polling error: ${err.message}`);
+                    document.getElementById('loadingModal').style.display = 'none';
+                });
+        }, 1000);
+    }
+
+    function getResult(taskId) {
+        fetch(`/task-result/${taskId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'completed') {
+                    
+                    document.getElementById('accuracy').textContent = data.accuracy;
+                    document.getElementById('totalFraud').textContent = data.total_fraud;
+                    document.getElementById('totalRows').textContent = data.total_rows;
+
+                    document.getElementById('downloadForm').action = `/download/${data.download_link}`;
+                    document.getElementById('downloadSection').style.display = 'block';
+                    document.getElementById('evaluateButton').style.display = 'block';
+
+                
+                    loadDetectionHistory(); // Call it after a task completes successfully
+                } else if (data.status === 'error') {
+                    alert('Error: ' + data.error);
+                }
+                document.getElementById('loadingModal').style.display = 'none';
+            })
+            .catch(err => {
+                alert(`Result retrieval error: ${err.message}`);
+                document.getElementById('loadingModal').style.display = 'none';
+            });
+    }
+
+    // Update the evaluate button click handler
+    document.getElementById('evaluateButton').addEventListener('click', function() {
+        fetch('/evaluate_model')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+                document.getElementById('accuracyValue').textContent = data.accuracy + '%';
+                document.getElementById('precisionValue').textContent = data.precision + '%';
+                document.getElementById('recallValue').textContent = data.recall + '%';
+                document.getElementById('f1Value').textContent = data.f1_score + '%';
+                document.getElementById('aucValue').textContent = data.auc_roc + '%';
+
+                const evalModal = new bootstrap.Modal(document.getElementById('resultevalmodel'));
+                evalModal.show();
+            })
+            .catch(error => {
+                alert('Failed to fetch model evaluation!');
+                console.error(error);
+            });
+    });
+
+    // Bootstrap tooltips and popovers initialization (already present, just ensuring placement)
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    document.querySelectorAll('[data-bs-toggle="popover"]').forEach(function (el) {
+        new bootstrap.Popover(el);
+    });
+
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl);
+    });
+
+}); // End of DOMContentLoaded
+  </script>
+
+
+
+<div id="sideToggle" class="side-toggle">&#9776;</div>
+<!-- Side Modal -->
+<div id="sideModal" class="side-modal oswald-tools">
+  <div class="side-modal-content">
+    <span class="close-btn">&times;</span>
+    <h3>Detection History</h3>
+    <table class="table table-bordered mb-0 oswald-tools">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Accuracy</th>
+          <th>Fraud</th>
+          <th>Total Rows</th>
+        </tr>
+      </thead>
+      <tbody id="historyTableBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  
+</body>
+</html>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
